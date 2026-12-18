@@ -199,8 +199,8 @@
     <section class="card">
       <div class="card-title">YouTube Stream / Chat Tracker</div>
       <label>
-        Video ID or Live Chat ID
-        <input id="streamIdInput" type="text" placeholder="e.g. dQw4w9WgXcQ or Cg0KC..." autocomplete="off" />
+        Video ID, YouTube URL, or Live Chat ID
+        <input id="streamIdInput" type="text" placeholder="e.g. dQw4w9WgXcQ, live URL, or Cg0KC..." autocomplete="off" />
       </label>
       <div class="row">
         <button class="btn-green" id="autoStartBtn">Auto-Detect Live</button>
@@ -280,46 +280,90 @@
       statusPill.textContent = isErr ? 'ERROR' : 'OK';
     }
 
-    async function callApi(path, options = {}) {
-      const res = await fetch(`${baseUrl()}${path}`, {
-        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-        ...options
-      });
-      const text = await res.text();
-      let data = text;
-      try { data = JSON.parse(text); } catch (_) {}
-      if (!res.ok) {
-        throw new Error(`${res.status}: ${typeof data === 'string' ? data : JSON.stringify(data)}`);
+    function extractStreamId(rawInput) {
+      const raw = String(rawInput || '').trim();
+      if (!raw) return { kind: 'none', value: '' };
+
+      const urlMatch = raw.match(/(?:youtube\.com\/(?:watch\?v=|live\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      if (urlMatch) {
+        return { kind: 'videoId', value: urlMatch[1] };
       }
-      return data;
+
+      if (/^[A-Za-z0-9_-]{11}$/.test(raw)) {
+        return { kind: 'videoId', value: raw };
+      }
+
+      return { kind: 'liveChatId', value: raw };
+    }
+
+    async function callApi(path, options = {}) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 25000);
+      try {
+        const res = await fetch(`${baseUrl()}${path}`, {
+          headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+          signal: controller.signal,
+          ...options
+        });
+        const text = await res.text();
+        let data = text;
+        try { data = JSON.parse(text); } catch (_) {}
+        if (!res.ok) {
+          const err = new Error(`${res.status}: ${typeof data === 'string' ? data : JSON.stringify(data)}`);
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          throw new Error('Request timed out (Render may still be waking up—try again in 15s).');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     document.getElementById('autoStartBtn').addEventListener('click', async () => {
+      statusPill.textContent = 'WAKING';
       try {
-        const data = await callApi('/api/youtube/chat/auto-start', {
-          method: 'POST',
-          body: JSON.stringify({ resetPrevious: false })
-        });
+        let data;
+        try {
+          data = await callApi('/api/youtube/chat/auto-start-key', {
+            method: 'POST',
+            body: JSON.stringify({ resetPrevious: false })
+          });
+        } catch (keyErr) {
+          if (keyErr.status === 400 || keyErr.status === 404) {
+            data = await callApi('/api/youtube/chat/auto-start', {
+              method: 'POST',
+              body: JSON.stringify({ resetPrevious: false })
+            });
+          } else {
+            throw keyErr;
+          }
+        }
         if (data.videoId) {
           streamIdInput.value = data.videoId;
           localStorage.setItem(STORAGE_KEY_STREAM, data.videoId);
         }
-        log(`Auto-attached (${data.broadcastStatus}): ${data.title || data.activeLiveChatId}`);
+        log(`Auto-attached (${data.broadcastStatus || 'live'}): ${data.title || data.activeLiveChatId}`);
       } catch (err) {
         log(err.message, true);
       }
     });
 
     document.getElementById('attachIdBtn').addEventListener('click', async () => {
-      const raw = streamIdInput.value.trim();
-      if (!raw) return log('Enter a Video ID or Live Chat ID first.', true);
-      localStorage.setItem(STORAGE_KEY_STREAM, raw);
+      const parsed = extractStreamId(streamIdInput.value);
+      if (parsed.kind === 'none') return log('Enter a Video ID, YouTube URL, or Live Chat ID first.', true);
+      streamIdInput.value = parsed.value;
+      localStorage.setItem(STORAGE_KEY_STREAM, parsed.value);
 
-      const looksLikeVideoId = /^[A-Za-z0-9_-]{11}$/.test(raw);
-      const payload = looksLikeVideoId
-        ? { videoId: raw, resetPrevious: 'auto' }
-        : { liveChatId: raw, resetPrevious: 'auto' };
+      const payload = parsed.kind === 'videoId'
+        ? { videoId: parsed.value, resetPrevious: 'auto' }
+        : { liveChatId: parsed.value, resetPrevious: 'auto' };
 
+      statusPill.textContent = 'WAKING';
       try {
         const data = await callApi('/api/youtube/chat/start', {
           method: 'POST',
@@ -341,6 +385,7 @@
     });
 
     document.getElementById('checkRecapBtn').addEventListener('click', async () => {
+      statusPill.textContent = 'WAKING';
       try {
         const data = await callApi('/api/recap?top=3');
         log(`Recap: ${data.uniqueChatters} chatters, ${data.totalMessages} msgs, running=${data.running}`);
