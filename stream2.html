@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Papa Gigs — Stream Control Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07090d;
+      --panel: #10151f;
+      --panel-2: #161d2b;
+      --border: #253046;
+      --text: #f4f7fb;
+      --muted: #8e9bb3;
+      --red: #ff2e2e;
+      --cyan: #00e5ff;
+      --green: #19e68c;
+      --amber: #ffb020;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      background: radial-gradient(circle at top, #141c2c 0%, var(--bg) 62%);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--red);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.05rem;
+      letter-spacing: 0.06em;
+    }
+
+    .tagline {
+      font-size: 0.78rem;
+      color: var(--cyan);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(0, 229, 255, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tab-btn {
+      padding: 11px 8px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(0, 229, 255, 0.14);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-panel.active { display: flex; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .mode-btn {
+      padding: 6px 12px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      border: 0;
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .mode-btn.add.active {
+      background: rgba(25, 230, 140, 0.22);
+      color: var(--green);
+    }
+
+    .mode-btn.remove.active {
+      background: rgba(255, 46, 46, 0.24);
+      color: #ff8080;
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .kpi-label {
+      font-size: 0.66rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+    }
+
+    .kpi-val {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.92rem;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    button.action {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 13px 12px;
+      border-radius: 11px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: transform 0.06s ease, opacity 0.15s ease;
+    }
+
+    button.action:active { transform: scale(0.97); }
+    button.action:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-cyan { background: rgba(0, 229, 255, 0.16); border-color: var(--cyan); color: var(--cyan); }
+    .btn-green { background: rgba(25, 230, 140, 0.16); border-color: var(--green); color: var(--green); }
+    .btn-amber { background: rgba(255, 176, 32, 0.16); border-color: var(--amber); color: var(--amber); }
+    .btn-red { background: rgba(255, 46, 46, 0.18); border-color: var(--red); color: #ff8080; }
+
+    .mode-remove-active .btn-green {
+      background: rgba(255, 46, 46, 0.18);
+      border-color: var(--red);
+      color: #ff8080;
+    }
+
+    .summary-box {
+      font-size: 0.82rem;
+      line-height: 1.5;
+      background: #0b0f17;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      white-space: pre-line;
+    }
+
+    .log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      background: #06080c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-height: 68px;
+      max-height: 170px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      color: var(--green);
+    }
+
+    .log.err { color: #ff7b7b; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>PAPA GIGS DECK</h1>
+        <div class="tagline">We're rollin' — Stream Control</div>
+      </div>
+      <div class="pill" id="statusPill">READY</div>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="pre">Pre-Stream</button>
+      <button class="tab-btn" data-tab="live">In-Stream</button>
+      <button class="tab-btn" data-tab="end">End-Stream</button>
+    </div>
+
+    <!-- PRE-STREAM TOOLS -->
+    <section class="tab-panel active" id="tab-pre">
+      <div class="card">
+        <div class="card-title">Broadcast &amp; Chat Setup</div>
+        <label>
+          Video ID or Live Chat ID
+          <input id="streamIdInput" type="text" placeholder="e.g. dQw4w9WgXcQ or Cg0KC..." autocomplete="off" />
+        </label>
+        <div class="row">
+          <button class="action btn-green" id="autoStartBtn">Auto-Detect Live</button>
+          <button class="action btn-cyan" id="attachIdBtn">Attach ID</button>
+        </div>
+        <div class="row">
+          <button class="action btn-amber" id="resetRangePreBtn">Reset e-Golf Range</button>
+          <button class="action btn-red" id="resetShiftPreBtn">Shift Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Pre-Flight Checks</div>
+        <div class="row">
+          <button class="action btn-cyan" id="pingApiBtn">Ping /api/toteboard</button>
+          <button class="action" id="checkRecapPreBtn">Check /api/recap</button>
+        </div>
+        <label>
+          Server Base URL
+          <input id="baseUrlInput" type="url" value="https://torque-receiver.onrender.com" />
+        </label>
+      </div>
+    </section>
+
+    <!-- IN-STREAM TOOLS -->
+    <section class="tab-panel" id="tab-live">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Tote &amp; Support Adjustments</div>
+          <div class="mode-toggle" aria-label="Adjustment Mode">
+            <button type="button" class="mode-btn add active" id="modeAddBtn">ADD</button>
+            <button type="button" class="mode-btn remove" id="modeRemoveBtn">REMOVE</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <input id="donorInput" type="text" placeholder="Donor (optional)" />
+          <input id="amountInput" type="number" step="0.01" min="0.01" placeholder="Amount / Count" />
+        </div>
+
+        <div class="row-3">
+          <button class="action btn-green" data-adjust="donation" data-amt="5">Tip $5</button>
+          <button class="action btn-green" data-adjust="donation" data-amt="10">Tip $10</button>
+          <button class="action btn-green" id="applyCustomTipBtn">Tip Custom</button>
+        </div>
+
+        <div class="row-3">
+          <button class="action btn-green" data-adjust="superchat" data-amt="5">SC $5</button>
+          <button class="action btn-green" data-adjust="superchat" data-amt="20">SC $20</button>
+          <button class="action btn-green" id="applyCustomScBtn">SC Custom</button>
+        </div>
+
+        <div class="row">
+          <button class="action btn-green" data-adjust="member" data-amt="1">Member (1)</button>
+          <button class="action btn-green" data-adjust="sub" data-amt="1">Sub (1)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Shift &amp; EV Controls</div>
+        <div class="row">
+          <button class="action btn-amber" id="resetRangeLiveBtn">Reset e-Golf Range</button>
+          <button class="action btn-amber" id="fullRangeResetBtn">Reset Clock + Miles</button>
+        </div>
+        <div class="row">
+          <button class="action" id="undoOfferBtn">Remove Last Offer</button>
+          <button class="action btn-red" id="resetShiftLiveBtn">Shift Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Live Snapshot</div>
+          <button class="action" style="padding:6px 10px;font-size:0.74rem;" id="refreshLiveBtn">Sync</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Gross</div><div class="kpi-val" id="kpiGross">$0.00</div></div>
+          <div class="kpi"><div class="kpi-label">Tips</div><div class="kpi-val" id="kpiTips">$0.00</div></div>
+          <div class="kpi"><div class="kpi-label">Superchats</div><div class="kpi-val" id="kpiSc">$0.00</div></div>
+          <div class="kpi"><div class="kpi-label">Members</div><div class="kpi-val" id="kpiMembers">0</div></div>
+          <div class="kpi"><div class="kpi-label">Subs</div><div class="kpi-val" id="kpiSubs">0</div></div>
+          <div class="kpi"><div class="kpi-label">Miles</div><div class="kpi-val" id="kpiMiles">0.0</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- END-STREAM TOOLS -->
+    <section class="tab-panel" id="tab-end">
+      <div class="card">
+        <div class="card-title">Chat Poll &amp; Wrap-Up</div>
+        <div class="row">
+          <button class="action btn-amber" id="stopChatBtn">Stop Chat Poll</button>
+          <button class="action btn-cyan" id="loadRecapBtn">Load Chat Recap</button>
+        </div>
+        <div class="summary-box" id="recapSummary">Tap "Load Chat Recap" to pull /api/recap summary.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">HTML Exports (Tote Board &amp; Recap)</div>
+        <div class="row">
+          <button class="action btn-green" id="openToteHtmlBtn">Open Tote HTML</button>
+          <button class="action" id="dlToteHtmlBtn">Download Tote HTML</button>
+        </div>
+        <div class="row">
+          <button class="action btn-cyan" id="openRecapHtmlBtn">Open Recap HTML</button>
+          <button class="action" id="dlRecapHtmlBtn">Download Recap HTML</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">Activity Log</div>
+      <div class="log" id="logBox">Deck initialized (Mode: ADD).</div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY_URL = 'papa_gigs_base_url';
+    const STORAGE_KEY_STREAM = 'papa_gigs_stream_id';
+    const MEMBER_PRICE = 4.99;
+
+    const baseUrlInput = document.getElementById('baseUrlInput');
+    const streamIdInput = document.getElementById('streamIdInput');
+    const donorInput = document.getElementById('donorInput');
+    const amountInput = document.getElementById('amountInput');
+    const logBox = document.getElementById('logBox');
+    const statusPill = document.getElementById('statusPill');
+    const recapSummary = document.getElementById('recapSummary');
+
+    let adjustMode = 'add'; // 'add' | 'remove'
+    let latestToteboard = null;
+    let latestRecap = null;
+
+    baseUrlInput.value = localStorage.getItem(STORAGE_KEY_URL) || 'https://torque-receiver.onrender.com';
+    streamIdInput.value = localStorage.getItem(STORAGE_KEY_STREAM) || '';
+
+    baseUrlInput.addEventListener('change', () => {
+      localStorage.setItem(STORAGE_KEY_URL, baseUrlInput.value.trim().replace(/\/+$/, ''));
+    });
+    streamIdInput.addEventListener('change', () => {
+      localStorage.setItem(STORAGE_KEY_STREAM, streamIdInput.value.trim());
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${target}`));
+        if (target === 'live') refreshToteboard();
+      });
+    });
+
+    // ADD / REMOVE toggle
+    const liveTabEl = document.getElementById('tab-live');
+    const modeAddBtn = document.getElementById('modeAddBtn');
+    const modeRemoveBtn = document.getElementById('modeRemoveBtn');
+
+    function setAdjustMode(mode) {
+      adjustMode = mode === 'remove' ? 'remove' : 'add';
+      modeAddBtn.classList.toggle('active', adjustMode === 'add');
+      modeRemoveBtn.classList.toggle('active', adjustMode === 'remove');
+      liveTabEl.classList.toggle('mode-remove-active', adjustMode === 'remove');
+      log(`Adjustment mode set to ${adjustMode.toUpperCase()}.`);
+    }
+
+    modeAddBtn.addEventListener('click', () => setAdjustMode('add'));
+    modeRemoveBtn.addEventListener('click', () => setAdjustMode('remove'));
+
+    function baseUrl() {
+      return (baseUrlInput.value || 'https://torque-receiver.onrender.com').trim().replace(/\/+$/, '');
+    }
+
+    function log(msg, isErr = false) {
+      const ts = new Date().toLocaleTimeString();
+      logBox.classList.toggle('err', isErr);
+      logBox.textContent = `[${ts}] ${msg}\n` + logBox.textContent;
+      statusPill.textContent = isErr ? 'ERROR' : 'OK';
+    }
+
+    async function callApi(path, options = {}) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      statusPill.textContent = 'BUSY';
+      try {
+        const res = await fetch(`${baseUrl()}${path}`, {
+          headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+          signal: controller.signal,
+          ...options
+        });
+        const text = await res.text();
+        let data = text;
+        try { data = JSON.parse(text); } catch (_) {}
+        if (!res.ok) {
+          throw new Error(`${res.status}: ${typeof data === 'string' ? data : JSON.stringify(data)}`);
+        }
+        return data;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('Request timed out (Render may be waking up).');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    function renderKpis(tb) {
+      if (!tb) return;
+      document.getElementById('kpiGross').textContent = `$${Number(tb.gross_earnings || 0).toFixed(2)}`;
+      document.getElementById('kpiTips').textContent = `$${Number(tb.shortcut_donations ?? tb.other_donations ?? 0).toFixed(2)}`;
+      document.getElementById('kpiSc').textContent = `$${Number(tb.superchats || 0).toFixed(2)}`;
+      document.getElementById('kpiMembers').textContent = String(tb.members || 0);
+      document.getElementById('kpiSubs').textContent = String(tb.subs || 0);
+      document.getElementById('kpiMiles').textContent = Number(tb.miles || 0).toFixed(1);
+    }
+
+    async function refreshToteboard() {
+      try {
+        const data = await callApi(`/api/toteboard?t=${Date.now()}`);
+        latestToteboard = data;
+        renderKpis(data);
+        return data;
+      } catch (err) {
+        log(err.message, true);
+        return null;
+      }
+    }
+
+    async function adjustMetric(type, rawAmount) {
+      const val = Number(rawAmount);
+      if (!Number.isFinite(val) || val <= 0) {
+        return log('Enter a positive amount or count.', true);
+      }
+      const isIntegerType = type === 'member' || type === 'sub';
+      const magnitude = isIntegerType ? Math.max(1, Math.round(val)) : Number(val.toFixed(2));
+      const delta = adjustMode === 'remove' ? -magnitude : magnitude;
+      const donor = donorInput.value.trim() || (adjustMode === 'remove' ? 'Manual Remove' : 'Supporter');
+
+      try {
+        const res = await callApi('/api/toteboard/adjust', {
+          method: 'POST',
+          body: JSON.stringify({ type, delta, donor })
+        });
+        if (res && res.toteboard) {
+          latestToteboard = res.toteboard;
+          renderKpis(res.toteboard);
+        } else {
+          await refreshToteboard();
+        }
+        log(`${adjustMode.toUpperCase()} ${type}: ${delta > 0 ? '+' : ''}${delta}`);
+        amountInput.value = '';
+      } catch (err) {
+        log(err.message, true);
+      }
+    }
+
+    document.querySelectorAll('[data-adjust]').forEach((btn) => {
+      btn.addEventListener('click', () => adjustMetric(btn.dataset.adjust, btn.dataset.amt));
+    });
+    document.getElementById('applyCustomTipBtn').addEventListener('click', () => adjustMetric('donation', amountInput.value));
+    document.getElementById('applyCustomScBtn').addEventListener('click', () => adjustMetric('superchat', amountInput.value));
+
+    // Pre-stream & chat controls
+    document.getElementById('autoStartBtn').addEventListener('click', async () => {
+      try {
+        const data = await callApi('/api/youtube/chat/auto-start', {
+          method: 'POST',
+          body: JSON.stringify({ resetPrevious: false })
+        });
+        if (data.videoId) {
+          streamIdInput.value = data.videoId;
+          localStorage.setItem(STORAGE_KEY_STREAM, data.videoId);
+        }
+        log(`Auto-attached (${data.broadcastStatus}): ${data.title || data.activeLiveChatId}`);
+      } catch (err) {
+        log(err.message, true);
+      }
+    });
+
+    document.getElementById('attachIdBtn').addEventListener('click', async () => {
+      const raw = streamIdInput.value.trim();
+      if (!raw) return log('Enter a Video ID or Live Chat ID first.', true);
+      localStorage.setItem(STORAGE_KEY_STREAM, raw);
+      const looksLikeVideoId = /^[A-Za-z0-9_-]{11}$/.test(raw);
+      const payload = looksLikeVideoId ? { videoId: raw, resetPrevious: 'auto' } : { liveChatId: raw, resetPrevious: 'auto' };
+      try {
+        const data = await callApi('/api/youtube/chat/start', { method: 'POST', body: JSON.stringify(payload) });
+        log(`Attached chat: ${data.activeLiveChatId}`);
+      } catch (err) {
+        log(err.message, true);
+      }
+    });
+
+    document.getElementById('stopChatBtn').addEventListener('click', async () => {
+      try {
+        await callApi('/api/youtube/chat/stop', { method: 'POST', body: '{}' });
+        log('YouTube chat polling stopped.');
+      } catch (err) {
+        log(err.message, true);
+      }
+    });
+
+    document.getElementById('pingApiBtn').addEventListener('click', async () => {
+      const tb = await refreshToteboard();
+      if (tb) log(`API OK — Gross $${Number(tb.gross_earnings || 0).toFixed(2)}, Members ${tb.members || 0}`);
+    });
+
+    async function loadRecap() {
+      try {
+        const data = await callApi('/api/recap?top=10');
+        latestRecap = data;
+        const topList = Array.isArray(data.topChatters)
+          ? data.topChatters.slice(0, 5).map((c, i) => `${i + 1}. ${c.name || c.author || 'Viewer'} (${c.messages ?? c.count ?? 0})`).join('\n')
+          : 'No leaderboard entries returned.';
+        recapSummary.textContent =
+          `Chatters: ${data.uniqueChatters ?? 0} | Messages: ${data.totalMessages ?? 0} | Running: ${Boolean(data.running)}\n` +
+          `Top Chatters:\n${topList}`;
+        log('Loaded /api/recap summary.');
+        return data;
+      } catch (err) {
+        log(err.message, true);
+        return null;
+      }
+    }
+
+    document.getElementById('checkRecapPreBtn').addEventListener('click', loadRecap);
+    document.getElementById('loadRecapBtn').addEventListener('click', loadRecap);
+    document.getElementById('refreshLiveBtn').addEventListener('click', () => refreshToteboard().then(() => log('Synced toteboard.')));
+
+    // EV range & offer actions
+    async function resetRange(fullReset = false) {
+      try {
+        const msg = await callApi(`/update-range?${fullReset ? 'fullReset=true' : 'reset=true'}`);
+        log(String(msg));
+      } catch (err) {
+        log(err.message, true);
+      }
+    }
+
+    document.getElementById('resetRangePreBtn').addEventListener('click', () => resetRange(false));
+    document.getElementById('resetRangeLiveBtn').addEventListener('click', () => resetRange(false));
+    document.getElementById('fullRangeResetBtn').addEventListener('click', () => resetRange(true));
+
+    document.getElementById('undoOfferBtn').addEventListener('click', async () => {
+      try {
+        const data = await callApi('/remove-offer', { method: 'POST', body: '{}' });
+        log(data.message || 'Last offer removed.');
+        await refreshToteboard();
+      } catch (err) {
+        log(err.message, true);
+      }
+    });
+
+    function armShiftReset(btn) {
+      let armed = false;
+      let timer = null;
+      btn.addEventListener('click', async () => {
+        if (!armed) {
+          armed = true;
+          const orig = btn.textContent;
+          btn.textContent = 'Tap Again to WIPE';
+          timer = setTimeout(() => { armed = false; btn.textContent = orig; }, 4000);
+          return;
+        }
+        clearTimeout(timer);
+        armed = false;
+        btn.textContent = 'Shift Reset';
+        try {
+          const data = await callApi('/reset-shift');
+          log(data.message || 'Shift reset complete.');
+          await refreshToteboard();
+        } catch (err) {
+          log(err.message, true);
+        }
+      });
+    }
+
+    armShiftReset(document.getElementById('resetShiftPreBtn'));
+    armShiftReset(document.getElementById('resetShiftLiveBtn'));
+
+    // HTML Snapshot Generators
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function buildToteHtml(tb) {
+      const d = tb || {};
+      const gross = Number(d.gross_earnings || 0);
+      const tips = Number(d.shortcut_donations ?? d.other_donations ?? 0);
+      const sc = Number(d.superchats || 0);
+      const members = Number(d.members || 0);
+      const memberRev = Number((members * MEMBER_PRICE).toFixed(2));
+      const shiftTotal = Number((gross + tips + sc + memberRev).toFixed(2));
+      const apps = d.apps_breakdown || {};
+      const appRows = Object.entries(apps)
+        .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td style="text-align:right">$${Number(v || 0).toFixed(2)}</td></tr>`)
+        .join('');
+
+      return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Papa Gigs Tote Recap</title>
+<style>body{margin:0;padding:24px;background:#0b0f17;color:#f4f7fb;font-family:Inter,system-ui,sans-serif}
+.card{max-width:640px;margin:0 auto;background:#10151f;border:1px solid #253046;border-left:4px solid #ff2e2e;border-radius:14px;padding:20px}
+h1{margin:0 0 14px;font-family:Orbitron,sans-serif;font-size:1.2rem;color:#00e5ff}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.box{background:#161d2b;border:1px solid #253046;border-radius:10px;padding:12px}.val{font-size:1.2rem;font-weight:800;color:#19e68c}
+table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:1px solid #1e283b}</style></head>
+<body><div class="card"><h1>PAPA GIGS — SHIFT TOTE SNAPSHOT</h1>
+<div class="grid">
+<div class="box"><div>App Gross</div><div class="val">$${gross.toFixed(2)}</div></div>
+<div class="box"><div>Shift Total</div><div class="val">$${shiftTotal.toFixed(2)}</div></div>
+<div class="box"><div>Tips / Superchats</div><div class="val">$${(tips + sc).toFixed(2)}</div></div>
+<div class="box"><div>Members (${members})</div><div class="val">$${memberRev.toFixed(2)}</div></div>
+</div><table>${appRows}</table></div></body></html>`;
+    }
+
+    function buildRecapHtml(recap) {
+      const r = recap || {};
+      const rows = Array.isArray(r.topChatters)
+        ? r.topChatters.map((c, i) => `<tr><td>#${i + 1}</td><td>${escapeHtml(c.name || c.author || 'Viewer')}</td><td style="text-align:right">${escapeHtml(c.messages ?? c.count ?? 0)}</td></tr>`).join('')
+        : '<tr><td colspan="3">No recap rows available.</td></tr>';
+
+      return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Papa Gigs Chat Recap</title>
+<style>body{margin:0;padding:24px;background:#0b0f17;color:#f4f7fb;font-family:Inter,system-ui,sans-serif}
+.card{max-width:640px;margin:0 auto;background:#10151f;border:1px solid #253046;border-left:4px solid #00e5ff;border-radius:14px;padding:20px}
+h1{margin:0 0 10px;font-family:Orbitron,sans-serif;font-size:1.2rem;color:#00e5ff}
+table{width:100%;border-collapse:collapse;margin-top:12px}th,td{padding:8px 4px;border-bottom:1px solid #1e283b;text-align:left}</style></head>
+<body><div class="card"><h1>PAPA GIGS — CHAT RECAP</h1>
+<div>Unique Chatters: <strong>${escapeHtml(r.uniqueChatters ?? 0)}</strong> · Total Messages: <strong>${escapeHtml(r.totalMessages ?? 0)}</strong></div>
+<table><thead><tr><th>Rank</th><th>Chatter</th><th style="text-align:right">Messages</th></tr></thead><tbody>${rows}</tbody></table></div></body></html>`;
+    }
+
+    function downloadHtml(filename, html) {
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('openToteHtmlBtn').addEventListener('click', async () => {
+      const tb = latestToteboard || (await refreshToteboard());
+      const w = window.open('', '_blank');
+      if (w) { w.document.write(buildToteHtml(tb)); w.document.close(); }
+    });
+
+    document.getElementById('dlToteHtmlBtn').addEventListener('click', async () => {
+      const tb = latestToteboard || (await refreshToteboard());
+      downloadHtml(`papa-gigs-tote-${new Date().toISOString().slice(0, 10)}.html`, buildToteHtml(tb));
+    });
+
+    document.getElementById('openRecapHtmlBtn').addEventListener('click', async () => {
+      const r = latestRecap || (await loadRecap());
+      const w = window.open('', '_blank');
+      if (w) { w.document.write(buildRecapHtml(r)); w.document.close(); }
+    });
+
+    document.getElementById('dlRecapHtmlBtn').addEventListener('click', async () => {
+      const r = latestRecap || (await loadRecap());
+      downloadHtml(`papa-gigs-recap-${new Date().toISOString().slice(0, 10)}.html`, buildRecapHtml(r));
+    });
+
+    refreshToteboard();
+  </script>
+</body>
+</html>
